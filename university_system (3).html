@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الجامعة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<style>
+:root {
+  --bg:#080e1a; --surface:#0f1829; --surface2:#162035; --border:#1e2f4d;
+  --accent:#6366f1; --accent2:#a5b4fc; --green:#22c55e; --red:#ef4444;
+  --yellow:#f59e0b; --purple:#a855f7; --cyan:#06b6d4;
+  --text:#e2e8f0; --muted:#94a3b8; --radius:14px; --font:'Tajawal',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:17px;min-height:100vh}
+
+/* LOADING SCREEN */
+#loadingScreen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:9999;gap:20px}
+.loading-spinner{width:50px;height:50px;border:4px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:16px;color:var(--muted);font-weight:600}
+
+/* LOGIN */
+#loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 70% 30%,#31247a33 0%,transparent 60%),
+             radial-gradient(ellipse at 20% 80%,#1a1a5533 0%,transparent 60%),var(--bg)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:22px;
+  padding:52px 44px;width:440px;box-shadow:0 40px 100px #00000077}
+.login-logo{text-align:center;margin-bottom:36px}
+.login-logo .icon{font-size:56px;display:block;margin-bottom:14px}
+.login-logo h1{font-size:27px;font-weight:900;color:var(--accent2)}
+.login-logo p{font-size:15px;color:var(--muted);margin-top:5px}
+
+.field{margin-bottom:18px}
+.field label{display:block;font-size:15px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.field input,.field select{width:100%;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:11px;padding:13px 16px;font-family:var(--font);font-size:16px;color:var(--text);
+  outline:none;transition:border-color .2s}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+select option{background:var(--surface2)}
+textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;
+  padding:13px 16px;font-family:var(--font);font-size:14px;color:var(--text);outline:none;
+  resize:vertical;min-height:120px;transition:border-color .2s}
+textarea:focus{border-color:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;
+  border:none;border-radius:10px;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff;width:100%;font-size:17px;padding:15px;border-radius:12px}
+.btn-primary:hover{background:#4f46e5;transform:translateY(-1px)}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-warning{background:var(--yellow);color:#000}.btn-warning:hover{background:#d97706}
+.btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{background:#9333ea}
+.btn-cyan{background:var(--cyan);color:#000}.btn-cyan:hover{background:#0891b2}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{background:var(--border)}
+.btn-sm{padding:7px 13px;font-size:13px;border-radius:8px}
+
+/* APP */
+#appPage{display:flex;min-height:100vh}
+.sidebar{width:275px;background:var(--surface);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;padding:20px 14px;gap:3px;
+  position:fixed;right:0;top:0;bottom:0;z-index:10;overflow-y:auto}
+.sidebar-header{padding:8px 10px 18px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.uni-name{font-size:16px;font-weight:900;color:var(--accent2)}
+.user-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.role-tag{display:inline-block;margin-top:6px;font-size:11px;font-weight:800;
+  padding:3px 10px;border-radius:20px;background:#1e1b4b;color:var(--accent2);border:1px solid var(--accent)}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;
+  background:transparent;border:none;color:var(--muted);font-family:var(--font);font-size:15px;
+  font-weight:600;cursor:pointer;transition:all .2s;width:100%;text-align:right}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:var(--accent);color:#fff}
+.nav-btn .ni{font-size:18px}
+.nav-sep{height:1px;background:var(--border);margin:8px 0}
+.sidebar-footer{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+.main{flex:1;margin-right:275px;padding:32px;min-height:100vh}
+
+.page-header{margin-bottom:26px}
+.page-header h2{font-size:28px;font-weight:900}
+.page-header p{color:var(--muted);font-size:15px;margin-top:4px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 22px;display:flex;align-items:center;gap:14px;transition:border-color .2s}
+.stat-card:hover{border-color:var(--accent)}
+.stat-icon{font-size:32px;width:54px;height:54px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border-radius:12px;flex-shrink:0}
+.stat-info .lbl{font-size:13px;color:var(--muted);font-weight:600}
+.stat-info .val{font-size:24px;font-weight:900;color:var(--accent2);line-height:1.2}
+
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:22px}
+.sc-header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.sc-header h3{font-size:17px;font-weight:800}
+.row{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:14px;transition:background .15s}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--surface2)}
+.row-info .name{font-size:16px;font-weight:700}
+.row-info .sub{font-size:13px;color:var(--muted);margin-top:3px}
+.row-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px;margin-bottom:22px}
+.form-card h3{font-size:17px;font-weight:800;margin-bottom:18px;padding-bottom:13px;border-bottom:1px solid var(--border)}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px}
+.fg1{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px}
+
+.badge{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.bg-green{background:#166534;color:#86efac} .bg-yellow{background:#78350f;color:#fde68a}
+.bg-red{background:#7f1d1d;color:#fca5a5}   .bg-blue{background:#1e3a5f;color:#93c5fd}
+.bg-purple{background:#4a1d96;color:#c4b5fd}.bg-cyan{background:#164e63;color:#a5f3fc}
+.bg-gray{background:#1e293b;color:#94a3b8}  .bg-orange{background:#7c2d12;color:#fdba74}
+
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px}
+.perm-item{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--surface2);
+  border:1.5px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;user-select:none}
+.perm-item.on{border-color:var(--accent);background:#1e1b4b}
+.perm-icon-s{font-size:20px}
+.perm-label{font-size:14px;font-weight:700;flex:1}
+.perm-toggle{width:20px;height:20px;border-radius:5px;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;transition:all .2s}
+.perm-item.on .perm-toggle{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.search-bar{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 15px;font-family:var(--font);font-size:15px;color:var(--text);outline:none;transition:border-color .2s}
+.search-bar:focus{border-color:var(--accent)}
+.hidden{display:none!important}
+.empty-state{padding:48px;text-align:center;color:var(--muted)}
+.empty-state .ei{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:16px}
+.id-badge{font-size:11px;font-weight:700;background:var(--surface2);border:1px solid var(--border);
+  padding:2px 8px;border-radius:5px;color:var(--muted);font-family:monospace}
+.tab-bar{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.tab-btn{padding:10px 18px;border:none;background:transparent;color:var(--muted);font-family:var(--font);
+  font-size:14px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent2);border-bottom-color:var(--accent)}
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+.alert{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:var(--green);color:#fff;padding:13px 28px;border-radius:12px;font-size:15px;
+  font-weight:700;z-index:9999;transition:transform .3s ease;box-shadow:0 8px 30px #00000055}
+.alert.show{transform:translateX(-50%) translateY(0)}
+.alert.error{background:var(--red)}
+
+.modal-overlay{position:fixed;inset:0;background:#00000099;z-index:200;display:flex;
+  align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  padding:32px;width:600px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 40px 80px #00000077}
+.modal h3{font-size:20px;font-weight:900;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+
+.emp-avatar{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-size:22px;flex-shrink:0;font-weight:900}
+.status-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:5px;vertical-align:middle}
+.dot-on{background:var(--green)} .dot-off{background:var(--red)}
+
+/* SQL CONSOLE */
+.sql-output{background:#0a1628;border:1px solid var(--border);border-radius:10px;padding:16px;
+  font-family:monospace;font-size:13px;color:#a5f3fc;max-height:300px;overflow-y:auto;white-space:pre-wrap;
+  line-height:1.6;margin-top:14px}
+.sql-table{width:100%;border-collapse:collapse;font-size:13px;font-family:monospace}
+.sql-table th{background:var(--surface2);color:var(--accent2);padding:8px 12px;text-align:right;
+  font-weight:700;border-bottom:1px solid var(--border)}
+.sql-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.sql-table tr:last-child td{border-bottom:none}
+.sql-table tr:hover td{background:var(--surface2)}
+.schema-badge{display:inline-block;padding:2px 8px;background:#1e1b4b;color:var(--accent2);
+  border-radius:4px;font-size:12px;font-family:monospace;margin:2px}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">⚙️ جارٍ تهيئة قاعدة البيانات SQLite...</div>
+</div>
+
+<div class="alert" id="alertBox"></div>
+
+<!-- LOGIN -->
+<div id="loginPage" class="hidden">
+  <div class="login-box">
+    <div class="login-logo">
+      <span class="icon">🎓</span>
+      <h1>نظام إدارة الجامعة</h1>
+      <p>مدعوم بقاعدة بيانات SQLite</p>
+    </div>
+    <div class="field"><label>البريد الإلكتروني</label>
+      <input id="loginEmail" type="email" placeholder="أدخل بريدك الإلكتروني"></div>
+    <div class="field"><label>كلمة المرور</label>
+      <input id="loginPass" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary" onclick="doLogin()">🔐 تسجيل الدخول</button>
+    <div style="margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--muted)">
+      <strong style="color:var(--accent2)">حساب المدير:</strong> admin@university.edu / 123456
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appPage" class="hidden">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="uni-name">🎓 الجامعة التقنية</div>
+      <div class="user-sub" id="sidebarName"></div>
+      <span id="sidebarRole" class="role-tag"></span>
+    </div>
+    <div id="sidebarMenu"></div>
+    <div class="nav-sep"></div>
+    <button class="nav-btn" id="nav-sql" onclick="navigateTo('sql')"><span class="ni">🗄️</span> قاعدة البيانات</button>
+    <div class="sidebar-footer">
+      <button class="nav-btn" onclick="exportDB()" style="color:var(--cyan)"><span class="ni">💾</span> تصدير DB</button>
+      <label class="nav-btn" style="cursor:pointer;color:var(--yellow)">
+        <span class="ni">📂</span> استيراد DB
+        <input type="file" accept=".db,.sqlite" onchange="importDB(event)" style="display:none">
+      </label>
+      <button class="nav-btn" onclick="doLogout()"><span class="ni">🚪</span> تسجيل الخروج</button>
+    </div>
+  </div>
+  <div class="main" id="mainContent"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closeModalOut(event)">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════
+const ALL_PERMS = [
+  { key:'dashboard', label:'لوحة التحكم',    icon:'📊' },
+  { key:'students',  label:'الطلاب',          icon:'👨‍🎓' },
+  { key:'payments',  label:'الرسوم الجامعية', icon:'💳' },
+  { key:'employees', label:'إدارة الموظفين',  icon:'👥' },
+  { key:'sql',       label:'قاعدة البيانات',  icon:'🗄️' },
+];
+
+const ROLES = {
+  'مدير النظام':   { bg:'#1e1b4b', color:'#a5b4fc', border:'#6366f1' },
+  'مسجّل أكاديمي': { bg:'#064e3b', color:'#6ee7b7', border:'#22c55e' },
+  'محاسب':         { bg:'#78350f', color:'#fde68a', border:'#f59e0b' },
+  'موظف قبول':     { bg:'#164e63', color:'#a5f3fc', border:'#06b6d4' },
+  'مشرف كلية':     { bg:'#4a1d96', color:'#c4b5fd', border:'#a855f7' },
+};
+
+const ANNUAL_FEE = 2500000;
+
+const COLLEGES = {
+  'كلية الهندسة':          { icon:'⚙️',  years:4, departments:['هندسة المدني','هندسة الكهرباء','هندسة الميكانيك','هندسة الحاسوب','هندسة الكيمياء','هندسة الأمن السيبراني'] },
+  'كلية الهندسة المعمارية': { icon:'🏛️', years:5, departments:['التصميم المعماري','تخطيط المدن','الهندسة الداخلية','إدارة المشاريع المعمارية'] },
+  'كلية الطب والجراحة':    { icon:'🏥',  years:6, departments:['الطب البشري','طب الأسنان','التمريض','المختبرات الطبية','التخدير والإنعاش'] },
+  'كلية الصيدلة':          { icon:'💊',  years:5, departments:['الصيدلة السريرية','صيدلة المجتمع','صناعة الأدوية','الكيمياء الصيدلانية'] },
+  'كلية العلوم':           { icon:'🔬',  years:4, departments:['الرياضيات','الفيزياء','الكيمياء','علم الأحياء','علوم الحاسوب'] },
+  'كلية الإدارة والاقتصاد':{ icon:'📊',  years:4, departments:['إدارة الأعمال','المحاسبة','الاقتصاد','التسويق','المالية والمصارف'] },
+  'كلية القانون':          { icon:'⚖️',  years:4, departments:['القانون المدني','القانون التجاري','القانون الدولي','القانون الجنائي'] },
+  'كلية التربية':          { icon:'📚',  years:4, departments:['تربية ابتدائية','تربية رياضية','اللغة العربية','اللغة الإنجليزية','الرياضيات والعلوم'] },
+};
+
+const STAGE_LABELS = ['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'];
+const STUDY_TYPES  = ['صباحي','مسائي'];
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let DB = null;            // sql.js database instance
+let SQL = null;           // sql.js constructor
+let currentUser = null;
+let activeSection = '';
+let _addPermSet = new Set();
+
+// ══════════════════════════════════════════
+//  SQL.JS INIT & SCHEMA
+// ══════════════════════════════════════════
+async function initDB() {
+  SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}` });
+
+  // Try to restore from localStorage
+  const saved = localStorage.getItem('UNI_DB_B64');
+  if (saved) {
+    const bin = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+    DB = new SQL.Database(bin);
+  } else {
+    DB = new SQL.Database();
+    createSchema();
+    seedAdmin();
+  }
+
+  persistDB();
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('loginPage').classList.remove('hidden');
+}
+
+function createSchema() {
+  DB.run(`
+    CREATE TABLE IF NOT EXISTS employees (
+      id          TEXT PRIMARY KEY,
+      name        TEXT NOT NULL,
+      email       TEXT UNIQUE NOT NULL,
+      password    TEXT NOT NULL,
+      phone       TEXT,
+      role        TEXT NOT NULL,
+      permissions TEXT NOT NULL,
+      active      INTEGER NOT NULL DEFAULT 1,
+      created_at  TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS students (
+      id          TEXT PRIMARY KEY,
+      name        TEXT NOT NULL,
+      gender      TEXT NOT NULL,
+      college     TEXT NOT NULL,
+      department  TEXT NOT NULL,
+      stage       TEXT NOT NULL,
+      study_type  TEXT NOT NULL,
+      enrolled_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id  TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+      amount      REAL NOT NULL,
+      payment_date TEXT NOT NULL,
+      recorded_by TEXT,
+      note        TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS db_log (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      action    TEXT NOT NULL,
+      details   TEXT,
+      user_id   TEXT,
+      ts        TEXT NOT NULL
+    );
+  `);
+}
+
+function seedAdmin() {
+  DB.run(`INSERT OR IGNORE INTO employees VALUES (
+    'EMP-0001','مدير النظام','admin@university.edu','123456',
+    '07700000000','مدير النظام',
+    'dashboard,students,payments,employees,sql',
+    1, date('now')
+  )`);
+}
+
+function persistDB() {
+  try {
+    const data = DB.export();
+    const b64  = btoa(String.fromCharCode(...data));
+    localStorage.setItem('UNI_DB_B64', b64);
+  } catch(e) { console.error('persist error', e); }
+}
+
+function dbLog(action, details) {
+  try {
+    DB.run('INSERT INTO db_log(action,details,user_id,ts) VALUES(?,?,?,datetime("now"))',
+      [action, details, currentUser?.id || 'system']);
+    persistDB();
+  } catch(e){}
+}
+
+// ══════════════════════════════════════════
+//  DB HELPERS
+// ══════════════════════════════════════════
+function dbAll(sql, params=[]) {
+  try {
+    const stmt = DB.prepare(sql);
+    stmt.bind(params);
+    const rows = [];
+    while (stmt.step()) rows.push(stmt.getAsObject());
+    stmt.free();
+    return rows;
+  } catch(e) { console.error(sql, e); return []; }
+}
+
+function dbGet(sql, params=[]) {
+  const rows = dbAll(sql, params);
+  return rows[0] || null;
+}
+
+function dbRun(sql, params=[]) {
+  DB.run(sql, params);
+  persistDB();
+}
+
+const fmt      = n  => (n||0).toLocaleString('ar-IQ') + ' د.ع';
+const today    = () => new Date().toISOString().split('T')[0];
+const paidFor  = id => (dbGet('SELECT COALESCE(SUM(amount),0) as t FROM payments WHERE student_id=?',[id])?.t || 0);
+const remainFor= id => Math.max(0, ANNUAL_FEE - paidFor(id));
+
+function genEmpId() {
+  const row = dbGet("SELECT id FROM employees ORDER BY id DESC LIMIT 1");
+  if (!row) return 'EMP-0001';
+  const n = parseInt(row.id.split('-')[1]) + 1;
+  return 'EMP-' + String(n).padStart(4,'0');
+}
+
+function genStuId() {
+  const yr  = new Date().getFullYear();
+  const row = dbGet(`SELECT id FROM students WHERE id LIKE '${yr}-%' ORDER BY id DESC LIMIT 1`);
+  if (!row) return yr + '-00001';
+  const n = parseInt(row.id.split('-')[1]) + 1;
+  return yr + '-' + String(n).padStart(5,'0');
+}
+
+function statusBadge(rem) {
+  if (rem===0)        return '<span class="badge bg-green">مسدّد ✓</span>';
+  if (rem<ANNUAL_FEE) return '<span class="badge bg-yellow">جزئي</span>';
+  return '<span class="badge bg-red">غير مسدّد</span>';
+}
+
+function getStages(college) {
+  const y = COLLEGES[college]?.years || 4;
+  return Array.from({length:y}, (_,i) => `المرحلة ${STAGE_LABELS[i]}`);
+}
+
+function collegeOpts() {
+  return Object.entries(COLLEGES).map(([n,d])=>`<option value="${n}">${d.icon} ${n}</option>`).join('');
+}
+function deptOpts(college) {
+  if (!college||!COLLEGES[college]) return '<option value="">-- اختر الكلية أولاً --</option>';
+  return '<option value="">-- اختر القسم --</option>'+COLLEGES[college].departments.map(d=>`<option>${d}</option>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  ALERT / MODAL
+// ══════════════════════════════════════════
+function showAlert(msg, type='success') {
+  const el = document.getElementById('alertBox');
+  el.textContent = msg;
+  el.className = 'alert'+(type==='error' ? ' error':'');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 3200);
+}
+function openModal(html) {
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+function closeModalOut(e) { if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const emp   = dbGet('SELECT * FROM employees WHERE email=? AND password=?',[email,pass]);
+  if (!emp)        { showAlert('بريد أو كلمة مرور خاطئة','error'); return; }
+  if (!emp.active) { showAlert('هذا الحساب موقوف. تواصل مع مدير النظام.','error'); return; }
+  const perms = emp.permissions ? emp.permissions.split(',') : [];
+  if (!perms.length) { showAlert('لا توجد صلاحيات لهذا الحساب.','error'); return; }
+
+  currentUser = {...emp, permissionsList: perms};
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('appPage').classList.remove('hidden');
+  document.getElementById('sidebarName').textContent = emp.name;
+
+  const rt = document.getElementById('sidebarRole');
+  rt.textContent = emp.role;
+  const rc = ROLES[emp.role] || {};
+  if (rc.bg) { rt.style.background=rc.bg; rt.style.color=rc.color; rt.style.borderColor=rc.border; }
+
+  buildMenu();
+  dbLog('LOGIN', `تسجيل دخول: ${emp.name}`);
+  navigateTo(perms[0]);
+}
+
+function doLogout() {
+  dbLog('LOGOUT', `تسجيل خروج: ${currentUser?.name}`);
+  currentUser = null;
+  document.getElementById('loginPage').classList.remove('hidden');
+  document.getElementById('appPage').classList.add('hidden');
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPass').value='';
+}
+
+// ══════════════════════════════════════════
+//  MENU
+// ══════════════════════════════════════════
+function buildMenu() {
+  const menu = document.getElementById('sidebarMenu');
+  menu.innerHTML = '';
+  ALL_PERMS.filter(p=>p.key!=='sql').forEach(p => {
+    if (!currentUser.permissionsList.includes(p.key)) return;
+    const btn = document.createElement('button');
+    btn.className='nav-btn'; btn.id='nav-'+p.key;
+    btn.innerHTML=`<span class="ni">${p.icon}</span> ${p.label}`;
+    btn.onclick=()=>navigateTo(p.key);
+    menu.appendChild(btn);
+  });
+
+  // SQL button visibility
+  const sqlBtn = document.getElementById('nav-sql');
+  if (sqlBtn) {
+    if (currentUser.permissionsList.includes('sql')) sqlBtn.style.display='flex';
+    else sqlBtn.style.display='none';
+  }
+}
+
+function setActive(s) {
+  activeSection = s;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const el = document.getElementById('nav-'+s);
+  if (el) el.classList.add('active');
+}
+
+function navigateTo(section) {
+  if (!currentUser.permissionsList.includes(section)) { showAlert('ليس لديك صلاحية','error'); return; }
+  setActive(section);
+  ({
+    dashboard: showDashboard,
+    students:  ()=>showStudents(),
+    payments:  showPayments,
+    employees: ()=>showEmployees(),
+    sql:       showSQLConsole,
+  })[section]?.();
+}
+
+// ══════════════════════════════════════════
+//  EXPORT / IMPORT DB
+// ══════════════════════════════════════════
+function exportDB() {
+  const data = DB.export();
+  const blob = new Blob([data], {type:'application/octet-stream'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=`university_${today()}.db`; a.click();
+  URL.revokeObjectURL(url);
+  showAlert('تم تصدير قاعدة البيانات بنجاح 💾');
+  dbLog('EXPORT_DB','تصدير قاعدة البيانات');
+}
+
+function importDB(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const arr = new Uint8Array(e.target.result);
+      DB = new SQL.Database(arr);
+      persistDB();
+      showAlert('تم استيراد قاعدة البيانات بنجاح 📂');
+      if (currentUser) navigateTo(activeSection||'dashboard');
+    } catch(err) { showAlert('ملف قاعدة البيانات غير صالح','error'); }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value='';
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function showDashboard() {
+  setActive('dashboard');
+  const totalPaid = dbGet('SELECT COALESCE(SUM(amount),0) as t FROM payments')?.t || 0;
+  const stuCount  = dbGet('SELECT COUNT(*) as c FROM students')?.c || 0;
+  const empActive = dbGet('SELECT COUNT(*) as c FROM employees WHERE active=1')?.c || 0;
+  const totalExp  = stuCount * ANNUAL_FEE;
+
+  const fullPaid  = dbAll('SELECT id FROM students').filter(s=>remainFor(s.id)===0).length;
+
+  const collegeRows = dbAll(`SELECT college, COUNT(*) as cnt FROM students GROUP BY college ORDER BY cnt DESC LIMIT 5`);
+  const lastPays    = dbAll(`SELECT p.*, s.name as sname, s.college FROM payments p LEFT JOIN students s ON p.student_id=s.id ORDER BY p.id DESC LIMIT 5`);
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <h2>لوحة التحكم الرئيسية</h2>
+      <p>${new Date().toLocaleDateString('ar-IQ',{year:'numeric',month:'long',day:'numeric'})} — مرحباً ${currentUser.name}</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon">👨‍🎓</div>
+        <div class="stat-info"><div class="lbl">إجمالي الطلاب</div><div class="val">${stuCount}</div></div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div>
+        <div class="stat-info"><div class="lbl">الرسوم المحصّلة</div><div class="val" style="font-size:16px">${fmt(totalPaid)}</div></div></div>
+      <div class="stat-card"><div class="stat-icon">📋</div>
+        <div class="stat-info"><div class="lbl">الرسوم المتبقية</div><div class="val" style="font-size:16px;color:var(--yellow)">${fmt(Math.max(0,totalExp-totalPaid))}</div></div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div>
+        <div class="stat-info"><div class="lbl">مكتملو السداد</div><div class="val">${fullPaid}</div></div></div>
+      <div class="stat-card"><div class="stat-icon">👥</div>
+        <div class="stat-info"><div class="lbl">الموظفون النشطون</div><div class="val">${empActive}</div></div></div>
+      <div class="stat-card"><div class="stat-icon">🗄️</div>
+        <div class="stat-info"><div class="lbl">نوع قاعدة البيانات</div><div class="val" style="font-size:16px;color:var(--cyan)">SQLite</div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="section-card">
+        <div class="sc-header"><h3>🏛️ الطلاب حسب الكلية</h3></div>
+        ${collegeRows.length===0 ? `<div class="empty-state"><div class="ei">🏛️</div><p>لا يوجد طلاب</p></div>`
+          : collegeRows.map(r=>`<div class="row">
+              <div class="row-info"><div class="name">${COLLEGES[r.college]?.icon||'🏛️'} ${r.college}</div></div>
+              <span class="badge bg-blue">${r.cnt} طالب</span></div>`).join('')}
+      </div>
+      <div class="section-card">
+        <div class="sc-header"><h3>🕐 آخر المدفوعات</h3></div>
+        ${lastPays.length===0 ? `<div class="empty-state"><div class="ei">💳</div><p>لا توجد مدفوعات</p></div>`
+          : lastPays.map(p=>`<div class="row">
+              <div class="row-info"><div class="name">${p.sname||p.student_id}</div><div class="sub">${p.payment_date}</div></div>
+              <span class="badge bg-green">${fmt(p.amount)}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════
+//  STUDENTS
+// ══════════════════════════════════════════
+function showStudents(filter='',tab='list') {
+  setActive('students');
+  const allStu = filter
+    ? dbAll(`SELECT * FROM students WHERE name LIKE ? OR id LIKE ? OR college LIKE ? ORDER BY id DESC`,
+            [`%${filter}%`,`%${filter}%`,`%${filter}%`])
+    : dbAll('SELECT * FROM students ORDER BY id DESC');
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header"><h2>إدارة الطلاب</h2>
+      <p>إجمالي ${dbGet('SELECT COUNT(*) as c FROM students')?.c||0} طالب</p></div>
+    <div class="tab-bar">
+      <button class="tab-btn ${tab==='list'?'active':''}" onclick="showStudents('','list')">📋 قائمة الطلاب</button>
+      <button class="tab-btn ${tab==='add'?'active':''}" onclick="showStudents('','add')">➕ تسجيل طالب</button>
+    </div>
+    ${tab==='add' ? `
+      <div class="form-card">
+        <h3>➕ تسجيل طالب جديد</h3>
+        <div class="fg2">
+          <div class="field"><label>الاسم الكامل</label><input id="sN" placeholder="الاسم الرباعي"></div>
+          <div class="field"><label>الجنس</label>
+            <select id="sG"><option value="">-- اختر --</option><option>ذكر</option><option>أنثى</option></select></div>
+          <div class="field">
+            <label>الكلية</label>
+            <select id="sCo" onchange="onCollegeChange()">
+              <option value="">-- اختر الكلية --</option>${collegeOpts()}
+            </select>
+            <span id="sYB" style="display:none;margin-top:7px;font-size:12px;font-weight:800;background:var(--surface2);border:1px solid var(--border);padding:3px 11px;border-radius:20px;color:var(--accent2)"></span>
+          </div>
+          <div class="field"><label>القسم</label><select id="sDp"><option value="">-- اختر الكلية أولاً --</option></select></div>
+          <div class="field"><label>المرحلة الدراسية</label><select id="sSt"><option value="">-- اختر الكلية أولاً --</option></select></div>
+          <div class="field"><label>نوع الدراسة</label>
+            <select id="sTy"><option value="">-- اختر --</option>${STUDY_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+        </div>
+        <button class="btn btn-success" onclick="addStudent()">✅ تسجيل الطالب</button>
+      </div>
+    ` : `
+      <div class="section-card">
+        <div class="sc-header">
+          <h3>👨‍🎓 قائمة الطلاب</h3>
+          <input class="search-bar" style="width:250px" placeholder="🔍 بحث..." oninput="showStudents(this.value,'list')" value="${filter}">
+        </div>
+        ${allStu.length===0 ? `<div class="empty-state"><div class="ei">👨‍🎓</div><p>${filter?'لا نتائج':'لا يوجد طلاب'}</p></div>`
+          : allStu.map(s=>{
+              const paid=paidFor(s.id), rem=remainFor(s.id);
+              return `<div class="row">
+                <div class="row-info">
+                  <div class="name">${s.name} <span class="id-badge">${s.id}</span></div>
+                  <div class="sub">${COLLEGES[s.college]?.icon||'🏛️'} ${s.college} — ${s.department} | ${s.stage} | ${s.study_type}</div>
+                </div>
+                <div class="row-meta">
+                  <span style="font-size:13px;color:var(--muted)">مدفوع:<strong style="color:var(--green)"> ${fmt(paid)}</strong> متبقي:<strong style="color:var(--yellow)"> ${fmt(rem)}</strong></span>
+                  ${statusBadge(rem)}
+                  <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">🗑</button>
+                </div>
+              </div>`;
+            }).join('')}
+      </div>
+    `}
+  `;
+}
+
+function onCollegeChange() {
+  const col=document.getElementById('sCo').value;
+  const dep=document.getElementById('sDp'); const stg=document.getElementById('sSt'); const yb=document.getElementById('sYB');
+  if(dep) dep.innerHTML=deptOpts(col);
+  if(stg) stg.innerHTML=col ? '<option value="">-- اختر المرحلة --</option>'+getStages(col).map(s=>`<option>${s}</option>`).join('') : '<option value="">-- اختر الكلية أولاً --</option>';
+  if(yb) { if(col&&COLLEGES[col]){yb.textContent=`مدة الدراسة: ${COLLEGES[col].years} سنوات`;yb.style.display='inline-block';} else yb.style.display='none'; }
+}
+
+function addStudent() {
+  const name=document.getElementById('sN').value.trim();
+  const gender=document.getElementById('sG').value;
+  const college=document.getElementById('sCo').value;
+  const dept=document.getElementById('sDp').value;
+  const stage=document.getElementById('sSt').value;
+  const type=document.getElementById('sTy').value;
+  if(!name||!gender||!college||!dept||!stage||!type){showAlert('يرجى ملء جميع الحقول','error');return;}
+  const id=genStuId();
+  dbRun('INSERT INTO students VALUES(?,?,?,?,?,?,?,?)',[id,name,gender,college,dept,stage,type,today()]);
+  dbLog('ADD_STUDENT',`إضافة طالب: ${name} (${id})`);
+  showAlert(`تم تسجيل الطالب — الرقم: ${id} ✓`);
+  showStudents('','list');
+}
+
+function deleteStudent(id) {
+  const s=dbGet('SELECT name FROM students WHERE id=?',[id]);
+  if(!confirm(`حذف الطالب "${s?.name}"؟ سيتم حذف مدفوعاته أيضاً.`))return;
+  dbRun('DELETE FROM payments WHERE student_id=?',[id]);
+  dbRun('DELETE FROM students WHERE id=?',[id]);
+  dbLog('DELETE_STUDENT',`حذف طالب: ${s?.name} (${id})`);
+  showAlert('تم حذف الطالب');
+  showStudents();
+}
+
+// ══════════════════════════════════════════
+//  PAYMENTS
+// ══════════════════════════════════════════
+function showPayments(filterCollege='') {
+  setActive('payments');
+  const total=dbGet('SELECT COALESCE(SUM(amount),0) as t FROM payments')?.t||0;
+  const students=dbAll('SELECT id,name,college,department FROM students ORDER BY name');
+  const allPays = filterCollege
+    ? dbAll(`SELECT p.*,s.name as sname,s.college,s.department FROM payments p LEFT JOIN students s ON p.student_id=s.id WHERE s.college=? ORDER BY p.id DESC`,[filterCollege])
+    : dbAll(`SELECT p.*,s.name as sname,s.college,s.department FROM payments p LEFT JOIN students s ON p.student_id=s.id ORDER BY p.id DESC`);
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header"><h2>الرسوم الجامعية</h2>
+      <p>إجمالي المحصّل: <strong style="color:var(--green)">${fmt(total)}</strong></p></div>
+    <div class="form-card">
+      <h3>💳 تسجيل دفعة جديدة</h3>
+      <div class="fg3">
+        <div class="field"><label>الطالب</label>
+          <select id="pSt">
+            <option value="">-- اختر الطالب --</option>
+            ${students.map(s=>`<option value="${s.id}">${s.name} (${s.id}) — متبقي: ${fmt(remainFor(s.id))}</option>`).join('')}
+          </select></div>
+        <div class="field"><label>المبلغ (دينار عراقي)</label><input id="pAm" type="number" min="1" placeholder="0"></div>
+        <div class="field"><label>التاريخ</label><input id="pDt" type="date" value="${today()}"></div>
+      </div>
+      <div class="fg1">
+        <div class="field"><label>ملاحظة (اختياري)</label><input id="pNo" placeholder="ملاحظة على الدفعة..."></div>
+      </div>
+      <button class="btn btn-success" onclick="addPayment()">💳 تسجيل الدفعة</button>
+    </div>
+    <div class="section-card">
+      <div class="sc-header">
+        <h3>📜 سجل الدفعات</h3>
+        <div style="display:flex;gap:10px;align-items:center">
+          <select class="search-bar" style="width:220px" onchange="showPayments(this.value)">
+            <option value="">كل الكليات</option>
+            ${Object.keys(COLLEGES).map(c=>`<option value="${c}" ${c===filterCollege?'selected':''}>${COLLEGES[c].icon} ${c}</option>`).join('')}
+          </select>
+          <span style="font-size:13px;color:var(--muted)">${allPays.length} دفعة</span>
+        </div>
+      </div>
+      ${allPays.length===0 ? `<div class="empty-state"><div class="ei">💳</div><p>لا توجد دفعات</p></div>`
+        : allPays.map(p=>`<div class="row">
+            <div class="row-info">
+              <div class="name">${p.sname||p.student_id} <span class="id-badge">${p.student_id}</span></div>
+              <div class="sub">${p.college||''} ${p.department?'— '+p.department:''} | ${p.payment_date} ${p.note?'| '+p.note:''}</div>
+            </div>
+            <div class="row-meta">
+              <span class="badge bg-green">${fmt(p.amount)}</span>
+              <button class="btn btn-danger btn-sm" onclick="deletePayment(${p.id})">🗑</button>
+            </div>
+          </div>`).join('')}
+    </div>
+  `;
+}
+
+function addPayment() {
+  const sid=document.getElementById('pSt').value;
+  const amt=parseFloat(document.getElementById('pAm').value);
+  const dt=document.getElementById('pDt').value;
+  const note=document.getElementById('pNo').value.trim();
+  if(!sid){showAlert('اختر الطالب','error');return;}
+  if(!amt||amt<=0){showAlert('أدخل مبلغاً صحيحاً','error');return;}
+  if(!dt){showAlert('اختر التاريخ','error');return;}
+  const rem=remainFor(sid);
+  if(amt>rem){showAlert(`المبلغ يتجاوز المتبقي (${fmt(rem)})`,'error');return;}
+  dbRun('INSERT INTO payments(student_id,amount,payment_date,recorded_by,note) VALUES(?,?,?,?,?)',
+    [sid,amt,dt,currentUser.id,note||null]);
+  dbLog('ADD_PAYMENT',`دفعة للطالب ${sid}: ${fmt(amt)}`);
+  showAlert('تم تسجيل الدفعة ✓');
+  showPayments();
+}
+
+function deletePayment(id) {
+  if(!confirm('حذف هذه الدفعة؟'))return;
+  dbRun('DELETE FROM payments WHERE id=?',[id]);
+  dbLog('DELETE_PAYMENT',`حذف دفعة رقم ${id}`);
+  showAlert('تم الحذف');
+  showPayments();
+}
+
+// ══════════════════════════════════════════
+//  EMPLOYEES
+// ══════════════════════════════════════════
+function showEmployees(tab='list') {
+  setActive('employees');
+  const emps=dbAll('SELECT * FROM employees ORDER BY id');
+  const activeCount=emps.filter(e=>e.active).length;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header"><h2>إدارة الموظفين والصلاحيات</h2>
+      <p>${emps.length} موظف — ${activeCount} نشط</p></div>
+    <div class="tab-bar">
+      <button class="tab-btn ${tab==='list'?'active':''}" onclick="showEmployees('list')">👥 جميع الموظفين</button>
+      <button class="tab-btn ${tab==='add'?'active':''}" onclick="showEmployees('add')">➕ إضافة موظف</button>
+    </div>
+    ${tab==='add' ? renderAddEmpForm() : renderEmpList(emps)}
+  `;
+  if(tab==='add') _addPermSet.clear();
+}
+
+function renderAddEmpForm() {
+  return `
+    <div class="form-card">
+      <h3>➕ إضافة موظف جديد</h3>
+      <div class="fg2">
+        <div class="field"><label>الاسم الكامل</label><input id="eN" placeholder="الاسم الكامل"></div>
+        <div class="field"><label>البريد الإلكتروني</label><input id="eE" type="email" placeholder="name@university.edu"></div>
+        <div class="field"><label>كلمة المرور</label><input id="ePw" type="password" placeholder="••••••••"></div>
+        <div class="field"><label>رقم الهاتف</label><input id="ePh" placeholder="07X XXXX XXXX"></div>
+        <div class="field"><label>المسمى الوظيفي</label>
+          <select id="eRo"><option value="">-- اختر --</option>
+            ${Object.keys(ROLES).filter(r=>r!=='مدير النظام').map(r=>`<option>${r}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="divider"></div>
+      <p style="font-size:15px;font-weight:800;color:var(--accent2);margin-bottom:4px">🔐 الصلاحيات</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px">انقر لتفعيل أو إلغاء</p>
+      <div class="perm-grid">
+        ${ALL_PERMS.map(p=>`<div class="perm-item" id="apI-${p.key}" onclick="toggleAddPerm('${p.key}')">
+            <span class="perm-icon-s">${p.icon}</span><span class="perm-label">${p.label}</span>
+            <div class="perm-toggle" id="apT-${p.key}"></div></div>`).join('')}
+      </div>
+      <div style="margin-top:20px;display:flex;gap:10px">
+        <button class="btn btn-success" onclick="saveNewEmp()">✅ حفظ الموظف</button>
+        <button class="btn btn-ghost" onclick="showEmployees('list')">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+function toggleAddPerm(key) {
+  const item=document.getElementById('apI-'+key), tog=document.getElementById('apT-'+key);
+  if(!item)return;
+  if(_addPermSet.has(key)){_addPermSet.delete(key);item.classList.remove('on');tog.textContent='';}
+  else{_addPermSet.add(key);item.classList.add('on');tog.textContent='✓';}
+}
+
+function saveNewEmp() {
+  const name=document.getElementById('eN').value.trim();
+  const email=document.getElementById('eE').value.trim();
+  const pass=document.getElementById('ePw').value;
+  const phone=document.getElementById('ePh').value.trim();
+  const role=document.getElementById('eRo').value;
+  const perms=[..._addPermSet];
+  if(!name||!email||!pass||!role){showAlert('يرجى ملء الحقول الأساسية','error');return;}
+  if(dbGet('SELECT id FROM employees WHERE email=?',[email])){showAlert('البريد مستخدم مسبقاً','error');return;}
+  if(!perms.length){showAlert('حدد صلاحية واحدة على الأقل','error');return;}
+  const id=genEmpId();
+  dbRun('INSERT INTO employees VALUES(?,?,?,?,?,?,?,1,?)',[id,name,email,pass,phone,role,perms.join(','),today()]);
+  _addPermSet.clear();
+  dbLog('ADD_EMPLOYEE',`إضافة موظف: ${name} (${id})`);
+  showAlert(`تم إضافة الموظف — ${id} ✓`);
+  showEmployees('list');
+}
+
+function renderEmpList(emps) {
+  return `
+    <div class="section-card">
+      <div class="sc-header"><h3>👥 جميع الموظفين</h3>
+        <span style="font-size:13px;color:var(--muted)">${emps.length} موظف</span></div>
+      ${emps.map(emp=>{
+        const rc=ROLES[emp.role]||{};
+        const isSelf=emp.id===currentUser.id;
+        const permsArr=(emp.permissions||'').split(',');
+        const permBadges=permsArr.map(pk=>{const p=ALL_PERMS.find(x=>x.key===pk);return p?`<span class="badge bg-gray" style="font-size:11px">${p.icon} ${p.label}</span>`:''}).join('');
+        return `<div class="row" style="align-items:flex-start">
+          <div style="display:flex;align-items:flex-start;gap:14px;flex:1;min-width:0">
+            <div class="emp-avatar" style="background:${rc.bg||'var(--surface2)'};color:${rc.color||'var(--text)'}">
+              ${emp.name.charAt(0)}</div>
+            <div class="row-info" style="flex:1">
+              <div class="name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                ${emp.name} <span class="id-badge">${emp.id}</span>
+                ${isSelf?'<span class="badge bg-cyan" style="font-size:11px">أنت</span>':''}
+                <span><span class="status-dot ${emp.active?'dot-on':'dot-off'}"></span>
+                  <span style="font-size:13px;color:${emp.active?'var(--green)':'var(--red)'}">${emp.active?'نشط':'موقوف'}</span>
+                </span>
+              </div>
+              <div class="sub">${emp.email} ${emp.phone?'| '+emp.phone:''}</div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                <span class="badge" style="background:${rc.bg||'var(--surface2)'};color:${rc.color||'var(--muted)'};border:1px solid ${rc.border||'var(--border)'}">${emp.role}</span>
+                ${permBadges}
+              </div>
+            </div>
+          </div>
+          ${!isSelf?`<div class="row-meta" style="flex-shrink:0">
+            <button class="btn btn-purple btn-sm" onclick="openEditEmp('${emp.id}')">✏️</button>
+            <button class="btn ${emp.active?'btn-warning':'btn-success'} btn-sm" onclick="toggleEmp('${emp.id}')">${emp.active?'🔒':'✅'}</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteEmp('${emp.id}')">🗑</button>
+          </div>`:''}
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function toggleEmp(id) {
+  const emp=dbGet('SELECT active,name FROM employees WHERE id=?',[id]);
+  if(!emp)return;
+  dbRun('UPDATE employees SET active=? WHERE id=?',[emp.active?0:1,id]);
+  dbLog('TOGGLE_EMP',`${emp.active?'إيقاف':'تفعيل'} موظف: ${emp.name}`);
+  showAlert(emp.active?'تم إيقاف الحساب':'تم تفعيل الحساب ✓');
+  showEmployees('list');
+}
+
+function deleteEmp(id) {
+  const emp=dbGet('SELECT name FROM employees WHERE id=?',[id]);
+  if(id===currentUser.id){showAlert('لا يمكنك حذف حسابك الخاص','error');return;}
+  if(!confirm(`حذف الموظف "${emp?.name}"؟`))return;
+  dbRun('DELETE FROM employees WHERE id=?',[id]);
+  dbLog('DELETE_EMP',`حذف موظف: ${emp?.name} (${id})`);
+  showAlert('تم حذف الموظف');
+  showEmployees('list');
+}
+
+function openEditEmp(id) {
+  const emp=dbGet('SELECT * FROM employees WHERE id=?',[id]);
+  if(!emp)return;
+  const permsArr=(emp.permissions||'').split(',');
+  openModal(`
+    <h3>✏️ تعديل: ${emp.name}</h3>
+    <div class="fg2">
+      <div class="field"><label>الاسم</label><input id="meN" value="${emp.name}"></div>
+      <div class="field"><label>البريد</label><input id="meE" value="${emp.email}"></div>
+      <div class="field"><label>كلمة مرور جديدة</label><input id="mePw" type="password" placeholder="اتركها فارغة للإبقاء"></div>
+      <div class="field"><label>الهاتف</label><input id="mePh" value="${emp.phone||''}"></div>
+      <div class="field"><label>المسمى الوظيفي</label>
+        <select id="meRo">${Object.keys(ROLES).filter(r=>r!=='مدير النظام').map(r=>`<option ${emp.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
+      <div class="field"><label>الحالة</label>
+        <select id="meAc"><option value="1" ${emp.active?'selected':''}>✅ نشط</option><option value="0" ${!emp.active?'selected':''}>🔒 موقوف</option></select></div>
+    </div>
+    <div class="divider"></div>
+    <p style="font-size:15px;font-weight:800;color:var(--accent2);margin-bottom:10px">🔐 الصلاحيات</p>
+    <div class="perm-grid">
+      ${ALL_PERMS.map(p=>{const on=permsArr.includes(p.key);
+        return `<div class="perm-item ${on?'on':''}" id="mePI-${p.key}" onclick="toggleModalPerm('${p.key}')">
+          <span class="perm-icon-s">${p.icon}</span><span class="perm-label">${p.label}</span>
+          <div class="perm-toggle" id="mePT-${p.key}">${on?'✓':''}</div></div>`;}).join('')}
+    </div>
+    <div style="margin-top:22px;display:flex;gap:10px">
+      <button class="btn btn-success" onclick="saveEditEmp('${id}')">💾 حفظ</button>
+      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
+    </div>`);
+}
+
+function toggleModalPerm(key) {
+  const item=document.getElementById('mePI-'+key),tog=document.getElementById('mePT-'+key);
+  if(!item)return;
+  const on=item.classList.contains('on');
+  item.classList.toggle('on',!on); tog.textContent=on?'':'✓';
+}
+
+function saveEditEmp(id) {
+  const name=document.getElementById('meN').value.trim();
+  const email=document.getElementById('meE').value.trim();
+  const pass=document.getElementById('mePw').value;
+  const phone=document.getElementById('mePh').value.trim();
+  const role=document.getElementById('meRo').value;
+  const active=parseInt(document.getElementById('meAc').value);
+  const perms=ALL_PERMS.filter(p=>document.getElementById('mePI-'+p.key)?.classList.contains('on')).map(p=>p.key);
+  if(!name||!email){showAlert('الاسم والبريد مطلوبان','error');return;}
+  if(dbGet('SELECT id FROM employees WHERE email=? AND id!=?',[email,id])){showAlert('البريد مستخدم لآخر','error');return;}
+  if(!perms.length){showAlert('صلاحية واحدة على الأقل','error');return;}
+  if(pass) dbRun('UPDATE employees SET name=?,email=?,password=?,phone=?,role=?,permissions=?,active=? WHERE id=?',[name,email,pass,phone,role,perms.join(','),active,id]);
+  else     dbRun('UPDATE employees SET name=?,email=?,phone=?,role=?,permissions=?,active=? WHERE id=?',[name,email,phone,role,perms.join(','),active,id]);
+  dbLog('EDIT_EMP',`تعديل موظف: ${name} (${id})`);
+  closeModal();
+  showAlert('تم الحفظ ✓');
+  showEmployees('list');
+}
+
+// ══════════════════════════════════════════
+//  SQL CONSOLE
+// ══════════════════════════════════════════
+function showSQLConsole() {
+  setActive('sql');
+  const tables=['employees','students','payments','db_log'];
+  const schemas=tables.map(t=>{
+    const cols=dbAll(`PRAGMA table_info(${t})`);
+    return {t, cols};
+  });
+  const logRows=dbAll('SELECT * FROM db_log ORDER BY id DESC LIMIT 50');
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <h2>🗄️ قاعدة البيانات — SQLite</h2>
+      <p>تشغيل استعلامات SQL مباشرةً على قاعدة البيانات</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px">
+      ${schemas.map(s=>`
+        <div class="section-card">
+          <div class="sc-header"><h3>🗂️ جدول: <code style="color:var(--cyan)">${s.t}</code></h3>
+            <span class="badge bg-blue">${dbGet(`SELECT COUNT(*) as c FROM ${s.t}`)?.c||0} سجل</span></div>
+          <div style="padding:14px 22px">
+            ${s.cols.map(c=>`<span class="schema-badge">${c.name} <span style="color:var(--yellow)">${c.type}</span>${c.pk?` <span style="color:var(--green)">PK</span>`:''}</span>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="form-card">
+      <h3>⚡ تنفيذ استعلام SQL</h3>
+      <div class="field">
+        <label>أدخل استعلام SQL</label>
+        <textarea id="sqlQuery" placeholder="مثال: SELECT * FROM students LIMIT 10
+أو: SELECT college, COUNT(*) as cnt FROM students GROUP BY college
+أو: SELECT s.name, SUM(p.amount) as total FROM payments p JOIN students s ON p.student_id=s.id GROUP BY s.id"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-success" onclick="runSQL()">▶️ تنفيذ</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('sqlQuery').value='SELECT * FROM students LIMIT 20'">طلاب</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('sqlQuery').value='SELECT * FROM employees'">موظفون</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('sqlQuery').value='SELECT p.*, s.name FROM payments p LEFT JOIN students s ON p.student_id=s.id ORDER BY p.id DESC LIMIT 20'">مدفوعات</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('sqlQuery').value='SELECT college, COUNT(*) as total_students, SUM(CASE WHEN 2500000 - COALESCE((SELECT SUM(amount) FROM payments WHERE student_id=s.id),0) = 0 THEN 1 ELSE 0 END) as paid_full FROM students s GROUP BY college'">إحصاء رسوم</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('sqlQuery').value='SELECT * FROM db_log ORDER BY id DESC LIMIT 30'">سجل النشاط</button>
+      </div>
+      <div id="sqlResult"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sc-header"><h3>📋 سجل نشاط قاعدة البيانات</h3>
+        <span style="font-size:13px;color:var(--muted)">${logRows.length} حدث</span></div>
+      ${logRows.length===0 ? '<div class="empty-state"><div class="ei">📋</div><p>لا يوجد سجل</p></div>'
+        : logRows.map(r=>`<div class="row">
+            <div class="row-info">
+              <div class="name">${r.action} <span class="id-badge">${r.user_id||'—'}</span></div>
+              <div class="sub">${r.details||''}</div>
+            </div>
+            <span style="font-size:12px;color:var(--muted);white-space:nowrap">${r.ts}</span>
+          </div>`).join('')}
+    </div>
+  `;
+}
+
+function runSQL() {
+  const sql = document.getElementById('sqlQuery').value.trim();
+  if (!sql) return;
+  const resEl = document.getElementById('sqlResult');
+  try {
+    const isSelect = sql.trim().toUpperCase().startsWith('SELECT') || sql.trim().toUpperCase().startsWith('PRAGMA');
+    if (isSelect) {
+      const rows = dbAll(sql);
+      if (!rows.length) { resEl.innerHTML='<div class="sql-output" style="color:var(--yellow)">✅ لا توجد نتائج (0 سجل)</div>'; return; }
+      const cols = Object.keys(rows[0]);
+      resEl.innerHTML = `
+        <div style="margin-top:14px;overflow-x:auto">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px">✅ ${rows.length} سجل</div>
+          <table class="sql-table">
+            <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]===null?'<span style="color:var(--muted)">NULL</span>':r[c]}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+    } else {
+      DB.run(sql);
+      persistDB();
+      const changes = DB.getRowsModified();
+      dbLog('SQL_EXEC', sql.substring(0,100));
+      resEl.innerHTML=`<div class="sql-output" style="color:var(--green)">✅ تم تنفيذ الاستعلام بنجاح — ${changes} صف متأثر</div>`;
+    }
+  } catch(e) {
+    resEl.innerHTML=`<div class="sql-output" style="color:var(--red)">❌ خطأ: ${e.message}</div>`;
+  }
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+initDB().catch(e => {
+  document.getElementById('loadingScreen').innerHTML =
+    `<div style="color:var(--red);font-size:18px;font-weight:700">❌ فشل تهيئة قاعدة البيانات<br><small style="color:var(--muted)">${e.message}</small></div>`;
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && !document.getElementById('loginPage').classList.contains('hidden')) doLogin();
+  if(e.key==='Escape') closeModal();
+});
+</script>
+</body>
+</html>
